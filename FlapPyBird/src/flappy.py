@@ -20,22 +20,34 @@ from .utils import GameConfig, Images, Sounds, Window
 
 
 class Flappy:
-    def __init__(self):
+    def __init__(self, headless: bool = False):
+        """
+        Args:
+            headless: Nếu True, không khởi tạo pygame display (nhanh hơn)
+        """
         pygame.init()
-        pygame.display.set_caption("Flappy Bird")
-        window = Window(288, 512)
-        screen = pygame.display.set_mode((window.width, window.height))
+        
+        if not headless:
+            pygame.display.set_caption("Flappy Bird")
+            window = Window(288, 512)
+            screen = pygame.display.set_mode((window.width, window.height))
+        else:
+            # Headless mode: không cần screen
+            window = Window(288, 512)
+            screen = pygame.Surface((window.width, window.height))  # Fake surface
+        
         images = Images()
 
         self.config = GameConfig(
             screen=screen,
             clock=pygame.time.Clock(),
-            fps=30,
+            fps=30,  # Sẽ bị ignore trong headless mode
             window=window,
             images=images,
             sounds=Sounds(),
         )
-
+        self.headless = headless
+    
     async def start(self, agent=None):
         while True:
             self.background = Background(self.config)
@@ -215,6 +227,80 @@ class Flappy:
             await asyncio.sleep(0)
             self.config.tick()
 
+    async def play_no_render(self, agent=None):
+        """
+        Play một episode KHÔNG render (siêu nhanh).
+        Dùng cho training/evaluation với tốc độ cao.
+        """
+        self.score.reset()
+        self.player.set_mode(PlayerMode.NORMAL)
+
+        while True:
+            if self.player.collided(self.pipes, self.floor):
+                return self.score.score
+            
+            state_dict = self.player.get_detailed_state(self.pipes, self.floor)
+            dx = state_dict["dx"]
+            dy = state_dict["dy"]
+            v = state_dict["v"]
+
+            # Check score
+            for i, pipe in enumerate(self.pipes.upper):
+                if self.player.crossed(pipe):
+                    self.score.add()
+
+            # Agent action (không check keyboard events)
+            if agent is not None:
+                state = np.array([dx, dy, v], dtype=np.float32)
+                action = agent.select_action(state, training=False)
+                if action == 1:
+                    self.player.flap()
+
+            # Update game state (KHÔNG render)
+            self.background.tick()
+            self.floor.tick()
+            self.pipes.tick()
+            self.player.tick()
+            
+            # BỎ QUA: pygame.display.update(), asyncio.sleep(), config.tick()
+            # Chỉ cần logic update
+
+    async def play_fast(self, agent=None):
+        """
+        Play episode với tốc độ tối đa (không render, không sleep).
+        NHANH NHẤT - dùng cho evaluation hàng loạt.
+        """
+        self.score.reset()
+        self.player.set_mode(PlayerMode.NORMAL)
+
+        while True:
+            # Check collision
+            if self.player.collided(self.pipes, self.floor):
+                return self.score.score
+            
+            # Get state
+            state_dict = self.player.get_detailed_state(self.pipes, self.floor)
+            state = np.array([state_dict["dx"], state_dict["dy"], state_dict["v"]], dtype=np.float32)
+
+            # Check score
+            for pipe in self.pipes.upper:
+                if self.player.crossed(pipe):
+                    self.score.add()
+
+            # Agent action
+            if agent is not None:
+                action = agent.select_action(state, training=False)
+                if action == 1:
+                    self.player.flap()
+
+            # Update (KHÔNG render, KHÔNG sleep)
+            self.background.tick()
+            self.floor.tick()
+            self.pipes.tick()
+            self.player.tick()
+            
+            # Không cần: pygame.display.update(), await asyncio.sleep(0), self.config.tick()
+    
     async def game_over(self):
         """crashes the player down and shows gameover image"""
 
