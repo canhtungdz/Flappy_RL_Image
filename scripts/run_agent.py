@@ -9,46 +9,31 @@ if ROOT_DIR not in sys.path:
     sys.path.append(ROOT_DIR)
 
 from FlapPyBird.src.flappy import Flappy
+from agent.random_agent import RandomAgent
+from agent.rulebase_agent import RuleBaseAgent, AdvancedRuleBaseAgent
 from agent.dqn_agent import DQNAgent
 
 async def main():
+    game = Flappy()
+    
+    # Chọn agent muốn test:
+    
+    # Option 1: Random Agent
+    # agent = RandomAgent(flap_prob=0.10)
+    
+    # Option 2: Rule-based Agent
+    # agent = RuleBaseAgent()
+    # agent = AdvancedRuleBaseAgent()
+    
+    # Option 3: DQN Agent (TRAINED MODEL)
     agent = DQNAgent()
+    agent.load("saved_model/final_model.pth")  # Load model đã train
     
-    # Thử load từ các checkpoint có sẵn
-    checkpoint_paths = [
-        "saved_model/best_model_10000_ep.pth",
-        "checkpoints/best_model.pth",
-        "checkpoints/final_model.pth"
-    ]
+    print(f"Playing with DQN Agent (loaded from best_model.pth)")
+    print("Press SPACE or Click to start")
+    print("Press ESC to quit")
     
-    loaded = False
-    for path in checkpoint_paths:
-        if os.path.exists(path):
-            agent.load(path)
-            print(f"✓ Loaded model from: {path}")
-            loaded = True
-            break
-    
-    if not loaded:
-        print("❌ No checkpoint found! Train a model first:")
-        print("   python3 scripts/train_dqn.py --episodes 1000")
-        return
-    
-    print("=" * 50)
-    print("Running DQN Agent")
-    print("=" * 50)
-    
-    # Chạy 5 episodes
-    scores = []
-    for i in range(5):
-        game = Flappy()
-        score = await game.play(agent=agent)  # ← FIX: Dùng agent
-        scores.append(score)
-        print(f"Episode {i+1}: Score = {score}")
-    
-    print()
-    print(f"Average: {sum(scores)/len(scores):.1f}")
-    print(f"Max: {max(scores)}")
+    await game.start(agent=agent)
 
 if __name__ == "__main__":
     asyncio.run(main())
