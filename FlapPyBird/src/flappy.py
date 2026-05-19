@@ -23,18 +23,18 @@ class Flappy:
     def __init__(self, headless: bool = False):
         """
         Args:
-            headless: Nếu True, không khởi tạo pygame display (nhanh hơn)
+            headless: Nếu True, không hiển thị cửa sổ (nhanh hơn cho training)
         """
         pygame.init()
         
+        window = Window(288, 512)
+        
         if not headless:
             pygame.display.set_caption("Flappy Bird")
-            window = Window(288, 512)
-            screen = pygame.display.set_mode((window.width, window.height))
-        else:
-            # Headless mode: không cần screen
-            window = Window(288, 512)
-            screen = pygame.Surface((window.width, window.height))  # Fake surface
+        
+        # Luôn tạo display mode để convert_alpha() hoạt động
+        # Với SDL_VIDEODRIVER=dummy (headless), tạo virtual display
+        screen = pygame.display.set_mode((window.width, window.height))
         
         images = Images()
 
