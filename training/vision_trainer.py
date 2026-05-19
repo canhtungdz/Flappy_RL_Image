@@ -10,7 +10,7 @@ if ROOT_DIR not in sys.path:
     sys.path.append(ROOT_DIR)
 
 from agent.dqn_agent import VisionDQNAgent
-from env.flappy_env import FlappyBirdEnv
+from game_env.flappy_env import FlappyBirdEnv
 from .vision_config import VisionDQNConfig
 
 

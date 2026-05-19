@@ -38,7 +38,7 @@ def run_state_based():
 
 def run_vision_based(model_path: str):
     """Chạy Vision DQN agent (đọc pixel từ màn hình game)."""
-    from env.flappy_env import FlappyBirdEnv
+    from game_env.flappy_env import FlappyBirdEnv
     from agent.dqn_agent import VisionDQNAgent
     
     # Tạo agent và load model
