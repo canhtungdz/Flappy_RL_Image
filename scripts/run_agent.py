@@ -57,7 +57,7 @@ def run_vision_based(model_path: str):
         while True:  # Loop để chơi nhiều game
             # Reset
             frame = env.reset()
-            agent.reset(frame)
+            state = agent.reset(frame)
             
             done = False
             total_reward = 0
@@ -73,11 +73,12 @@ def run_vision_based(model_path: str):
                         print(f"\nFinal score: {env.get_score()}")
                         return
                 
-                # Agent chọn action từ frame
-                action = agent.select_action(frame, training=False)
+                # Agent chọn action từ stacked state
+                action = agent.select_action(state, training=False)
                 
                 # Step environment
                 frame, reward, done = env.step(action)
+                state = agent.frame_stacker.push(frame)
                 total_reward += reward
                 steps += 1
             

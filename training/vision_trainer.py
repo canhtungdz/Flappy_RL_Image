@@ -113,35 +113,30 @@ class VisionDQNTrainer:
         """
         # Reset environment và agent
         frame = self.env.reset()
-        self.agent.reset(frame)
+        state = self.agent.reset(frame)  # [f0, f0, f0, f0]
         
         total_reward = 0
         steps = 0
         
         while steps < self.config.max_steps_per_episode:
-            # Select action (cũng tự push frame vào stacker)
-            action = self.agent.select_action(frame, training=True)
-            
-            # Lấy state TRƯỚC khi step (đã được push trong select_action)
-            current_state = self.agent.get_current_state()
+            # Select action từ stacked state (KHÔNG push vào stacker)
+            action = self.agent.select_action(state, training=True)
             
             # Execute action trong environment
             next_frame, reward, done = self.env.step(action)
             
-            # Push next_frame để có next_state
+            # Push next_frame → stacker tự động loại frame cũ nhất
             next_state = self.agent.frame_stacker.push(next_frame)
             
             # Store transition (uint8 states)
-            self.agent.store_transition(
-                current_state, action, reward, next_state, done
-            )
+            self.agent.store_transition(state, action, reward, next_state, done)
             
             # Train agent mỗi train_freq steps
             if steps % self.config.train_freq == 0:
                 self.agent.train_step()
             
-            # Update
-            frame = next_frame
+            # Update state cho step tiếp theo
+            state = next_state
             total_reward += reward
             steps += 1
             

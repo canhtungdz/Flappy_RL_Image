@@ -291,20 +291,18 @@ class VisionDQNAgent:
         """
         return self.frame_stacker.reset(initial_frame)
     
-    def select_action(self, frame: np.ndarray, training: bool = True) -> int:
+    def select_action(self, state: np.ndarray, training: bool = True) -> int:
         """
-        Nhận 1 frame mới → stack → CNN → action.
+        Chọn action dựa trên stacked state đã có.
+        KHÔNG modify frame stacker — hàm này là pure function.
         
         Args:
-            frame: Frame mới, shape (84, 84), dtype uint8
+            state: Stacked frames, shape (4, 84, 84), dtype uint8
             training: Nếu False, không exploration (epsilon = 0)
             
         Returns:
             action: 0 (không flap) hoặc 1 (flap)
         """
-        # Stack frame
-        state = self.frame_stacker.push(frame)  # (4, 84, 84) uint8
-        
         # Epsilon decay
         epsilon = self.epsilon_end + (self.epsilon_start - self.epsilon_end) * \
                   np.exp(-1. * self.steps_done / self.epsilon_decay)
